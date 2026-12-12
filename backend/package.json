@@ -1,0 +1,13 @@
+{
+  "name": "ai-motion-control-backend",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "multer": "^2.0.0"
+  }
+}
