@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import VideoUpload from './components/VideoUpload.jsx'
+import MotionTimeline from './components/MotionTimeline.jsx'
+import { analyzeVideo, apiConfigured } from './lib/api.js'
 
-const API = import.meta.env.VITE_API_URL || ''
+const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const STEPS = ['Upload video', 'Analisis gerakan', 'Upload model', 'Outfit', 'Latar', 'Durasi', 'Pilih generator', 'Buat prompt', 'Bandingkan gerakan', 'Export']
 const MENU = [
   ['dashboard', 'Dashboard'], ['analyzer', 'Motion Analyzer'], ['model', 'Model Reference'], ['background', 'Background Studio'],
@@ -15,7 +17,7 @@ function BackendStatus() {
     if (!API) return
     fetch(API + '/api/health').then((r) => setS(r.ok ? 'on' : 'off')).catch(() => setS('off'))
   }, [])
-  const text = { cek: 'Memeriksa backend…', on: 'Backend terhubung', off: 'Backend NOT CONNECTED' }[s]
+  const text = { cek: 'Memeriksa server…', on: 'Server terhubung', off: 'Server NOT CONNECTED' }[s]
   return <span className={'pill ' + s}>{text}</span>
 }
 
@@ -32,6 +34,22 @@ function Locked({ phase, title }) {
 export default function App() {
   const [page, setPage] = useState('dashboard')
   const [video, setVideo] = useState(null)
+  const [dna, setDna] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const onMeta = (v) => { setVideo(v); setDna(null); setError('') }
+
+  const analyze = async () => {
+    if (!video || busy) return
+    setBusy(true); setError('')
+    try {
+      setDna(await analyzeVideo(video.file, video))
+    } catch (e) {
+      setError(e.message)
+    }
+    setBusy(false)
+  }
 
   return (
     <div className="app">
@@ -54,7 +72,7 @@ export default function App() {
             <h1>Ubah video referensi jadi prompt gerakan</h1>
             <p>Unggah video, kenali gerakannya, lalu buat prompt tanpa suara untuk AI video generator pilihanmu.</p>
             <button className="btn" onClick={() => setPage('analyzer')}>Mulai proyek baru</button>
-            <p className="muted">Fase 1 aktif: upload dan preview video. Analisis gerakan menyusul di Fase 2.</p>
+            <p className="muted">Fase 2 aktif: analisis gerakan (Motion DNA). Prompt generator menyusul di Fase 4.</p>
           </section>
         )}
 
@@ -62,15 +80,19 @@ export default function App() {
           <>
             <ol className="steps" aria-label="Langkah proyek">
               {STEPS.map((s, i) => (
-                <li key={s} className={i === 0 ? 'now' : 'lock'}>{i + 1}. {s}</li>
+                <li key={s} className={i === 0 || (i === 1 && dna) ? 'now' : 'lock'}>{i + 1}. {s}</li>
               ))}
             </ol>
             <section className="card">
               <h2>Upload video</h2>
-              <VideoUpload onMeta={setVideo} />
-              <button className="btn" disabled>Analisis Motion DNA (Fase 2)</button>
-              {video && <p className="muted">Siap dianalisis nanti: {video.name}</p>}
+              <VideoUpload onMeta={onMeta} />
+              <button className="btn" onClick={analyze} disabled={!video || busy || !apiConfigured}>
+                {busy ? 'Menganalisis… bisa sampai 1 menit' : 'Analisis Motion DNA'}
+              </button>
+              {!apiConfigured && <p className="warn">Alamat server belum diatur di Vercel (VITE_API_URL).</p>}
+              {error && <p className="error" role="alert">{error}</p>}
             </section>
+            {dna && <MotionTimeline dna={dna} onRetry={analyze} busy={busy} />}
           </>
         )}
 
