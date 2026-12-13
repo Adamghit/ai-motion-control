@@ -1,4 +1,4 @@
-export const LIMITS = { maxMB: 200, maxSec: 180 }
+export const LIMITS = { maxMB: 50, maxSec: 60 }
 
 export function validateFile(file) {
   if (!/\.(mp4|mov|webm)$/i.test(file.name) && !file.type.startsWith('video/'))
