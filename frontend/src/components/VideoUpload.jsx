@@ -30,7 +30,7 @@ export default function VideoUpload({ onMeta }) {
         setBusy(false)
         return setError(`Durasi maksimal ${LIMITS.maxSec} detik. Video ini ${Math.round(m.duration)} detik.`)
       }
-      setFile(f); setUrl(u); setMeta(m); onMeta({ name: f.name, ...m })
+      setFile(f); setUrl(u); setMeta(m); onMeta({ file: f, name: f.name, ...m })
     } catch (e) {
       URL.revokeObjectURL(u)
       setError(e.message)
